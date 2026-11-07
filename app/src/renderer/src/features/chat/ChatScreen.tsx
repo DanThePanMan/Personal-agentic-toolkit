@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import type { ChatMessage, ServiceStatus } from "../../../../shared/types";
 import { Composer } from "../../components/Composer";
 import { ServiceControl } from "../../components/ServiceControl";
+import styles from "./ChatScreen.module.css";
 
 const initialStatus: ServiceStatus = { state: "starting", detail: "Starting local API" };
 type ModelMode = "local" | "remote";
@@ -19,6 +20,7 @@ export function ChatScreen() {
   const [status, setStatus] = useState<ServiceStatus>(initialStatus);
   const [isSending, setIsSending] = useState(false);
   const [isManagingService, setIsManagingService] = useState(false);
+  const [isOpeningConversation, setIsOpeningConversation] = useState(false);
   const [modelMode, setModelMode] = useState<ModelMode>("local");
   const [error, setError] = useState<string | undefined>();
   const messageEndRef = useRef<HTMLDivElement>(null);
@@ -71,8 +73,15 @@ export function ChatScreen() {
     const userMessage = createMessage("user", content);
     setDraft("");
     setError(undefined);
-    setMessages((current) => [...current, userMessage]);
     setIsSending(true);
+
+    if (messages.length === 0) {
+      setIsOpeningConversation(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 160));
+    }
+
+    setMessages((current) => [...current, userMessage]);
+    setIsOpeningConversation(false);
 
     try {
       const result = await window.agentApi.sendChat({ message: content, history: messages });
@@ -89,12 +98,12 @@ export function ChatScreen() {
   const composerDisabled = isSending;
 
   const modelControls = (
-    <div className="model-controls" role="radiogroup" aria-label="Model source">
+    <div className={styles.modelControls} role="radiogroup" aria-label="Model source">
       <button
         type="button"
         role="radio"
         aria-checked={modelMode === "local"}
-        className={modelMode === "local" ? "model-choice model-choice--selected" : "model-choice"}
+        className={modelMode === "local" ? `${styles.modelChoice} ${styles.selectedModelChoice}` : styles.modelChoice}
         onClick={() => {
           setModelMode("local");
           setError(undefined);
@@ -106,7 +115,7 @@ export function ChatScreen() {
         type="button"
         role="radio"
         aria-checked={modelMode === "remote"}
-        className={modelMode === "remote" ? "model-choice model-choice--selected" : "model-choice"}
+        className={modelMode === "remote" ? `${styles.modelChoice} ${styles.selectedModelChoice}` : styles.modelChoice}
         onClick={() => {
           setModelMode("remote");
           setError(undefined);
@@ -118,9 +127,9 @@ export function ChatScreen() {
   );
 
   return (
-    <main className={hasMessages ? "chat-screen chat-screen--active" : "chat-screen chat-screen--empty"}>
-      <header className="topbar">
-        <nav className="app-menu" aria-label="Application menu">
+    <main className={`${styles.screen} ${hasMessages ? styles.active : styles.empty}${isOpeningConversation ? ` ${styles.opening}` : ""}`}>
+      <header className={styles.topbar}>
+        <nav className={styles.appMenu} aria-label="Application menu">
           <button type="button" onClick={() => window.agentApi.showAppMenu("file")}>File</button>
           <button type="button" onClick={() => window.agentApi.showAppMenu("edit")}>Edit</button>
           <button type="button" onClick={() => window.agentApi.showAppMenu("view")}>View</button>
@@ -134,14 +143,14 @@ export function ChatScreen() {
         />
       </header>
 
-      <div className="chat-surface">
+      <div className={styles.surface}>
         {hasMessages ? (
-          <section className="conversation" aria-label="Conversation">
-            <div className="message-list">
+          <section className={styles.conversation} aria-label="Conversation">
+            <div className={styles.messageList}>
               {messages.map((message) => (
-                <article key={message.id} className={`message message--${message.role}`}>
+                <article key={message.id} className={`${styles.message} ${message.role === "user" ? styles.userMessage : ""}`}>
                   {message.role === "assistant" ? (
-                    <div className="markdown-message">
+                    <div className={styles.markdownMessage}>
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                     </div>
                   ) : (
@@ -149,17 +158,17 @@ export function ChatScreen() {
                   )}
                 </article>
               ))}
-              {isSending ? <p className="replying">Local agent is thinking</p> : null}
+              {isSending ? <p className={styles.replying}>Local agent is thinking</p> : null}
               <div ref={messageEndRef} />
             </div>
-            {error ? <p className="error-message">{error}</p> : null}
+            {error ? <p className={styles.error}>{error}</p> : null}
             <Composer value={draft} disabled={composerDisabled} onChange={setDraft} onSubmit={() => void sendMessage()} />
             {modelControls}
           </section>
         ) : (
-          <section className="welcome" aria-label="Start a conversation">
-            <h1>Type anything to begin.</h1>
-            {error ? <p className="error-message">{error}</p> : null}
+          <section className={styles.welcome} aria-label="Start a conversation">
+            <h1>How can I help you today?</h1>
+            {error ? <p className={styles.error}>{error}</p> : null}
             <Composer value={draft} disabled={composerDisabled} onChange={setDraft} onSubmit={() => void sendMessage()} />
             {modelControls}
           </section>

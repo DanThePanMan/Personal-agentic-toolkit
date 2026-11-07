@@ -1,0 +1,63 @@
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 6px 10px;
+  background: #2c2c2c;
+  border: 1px solid #3b3b3b;
+  border-radius: 8px;
+}
+
+.composer textarea {
+  width: 100%;
+  min-height: 0;
+  padding: 4px 0;
+  overflow: hidden;
+  resize: none;
+  color: #f0eee8;
+  background: transparent;
+  border: 0;
+  line-height: 1.5;
+}
+
+.composer textarea::placeholder {
+  color: #92928d;
+}
+
+.composer textarea:focus-visible {
+  outline: 0;
+}
+
+.sendButton {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  color: #191919;
+  background: #f0eee8;
+  border: 1px solid #f0eee8;
+  border-radius: 6px;
+}
+
+.sendButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.sendButton:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sendButton:disabled {
+  color: #8d8d89;
+  background: #41413f;
+  border-color: #41413f;
+}

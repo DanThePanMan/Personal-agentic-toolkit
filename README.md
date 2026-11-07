@@ -44,7 +44,8 @@ The response contains the assistant message and the Ollama model that generated 
 
 
 funcitonalities planned:
- - basic chat window + toggle ollama/hosted backend (plus compaction)
+ - do like a mountain top graphic with aurora. with shooting stars only on the first screen. self deisnged no ai
+ - basic chat window + toggle ollama/hosted backend (plus compaction) (currently done chat, need to make it store them locally, and add compaction)
  - search assistant + notetaking (searxng)
  - sync with notion+obsidian
  - automatic calendar mcp call + push notificaiton

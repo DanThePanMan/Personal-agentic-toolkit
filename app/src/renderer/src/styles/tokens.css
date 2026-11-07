@@ -1,0 +1,11 @@
+:root {
+  color: #f0eee8;
+  background: #20242e;
+  font-family: "Mona Sans Variable", sans-serif;
+  font-synthesis: none;
+  --accent: #858bd4;
+  --accent-strong: #5e63aa;
+  --accent-ink: #f7f6f2;
+  --accent-soft: #e2e4ff;
+  --accent-muted: #7479c2;
+}

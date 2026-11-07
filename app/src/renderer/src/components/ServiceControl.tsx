@@ -1,5 +1,7 @@
 import type { ServiceStatus } from "../../../shared/types";
 
+import styles from "./ServiceControl.module.css";
+
 type ServiceControlProps = {
   status: ServiceStatus;
   disabled: boolean;
@@ -19,7 +21,7 @@ export function ServiceControl({ status, disabled, onStart, onStop }: ServiceCon
   return (
     <button
       type="button"
-      className={`service-switch service-switch--${status.state}`}
+      className={`${styles.switch} ${styles[status.state]}`}
       role="switch"
       aria-checked={isOn}
       aria-label={description[status.state]}
@@ -27,8 +29,8 @@ export function ServiceControl({ status, disabled, onStart, onStop }: ServiceCon
       disabled={disabled || status.state === "starting"}
       onClick={isOn ? onStop : onStart}
     >
-      <span className="service-switch-label">Ollama</span>
-      <span className="service-switch-thumb" aria-hidden="true" />
+      <span className={styles.label}>Ollama</span>
+      <span className={styles.thumb} aria-hidden="true" />
     </button>
   );
 }
