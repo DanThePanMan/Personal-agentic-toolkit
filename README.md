@@ -67,10 +67,11 @@ Messages and compaction summaries are stored locally in SQLite (under the Electr
 funcitonalities planned:
  - do like a mountain top graphic with aurora. with shooting stars only on the first screen. self deisnged no ai
  - basic chat window + toggle ollama/hosted backend (plus compaction) (chat, local SQLite storage, multi-chat sidebar, and compaction done; hosted backend toggle deferred) (done now except for remote)
- 
- - search assistant + notetaking (searxng)
+
+ - search assistant(searxng) 
+ - notetaking, sync with notion+obsidian
  - "at a glance" page, centralizes all student portal + calendar, shows all deadliens and info, uses AI to summarize, should work for most canaian universities
- - sync with notion+obsidian
+
  - automatic calendar mcp call + push notificaiton
 
 other funcitonalities for the future
