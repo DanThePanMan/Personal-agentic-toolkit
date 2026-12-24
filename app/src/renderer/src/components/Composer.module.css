@@ -1,24 +1,34 @@
 .composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px;
-  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px 12px;
   background: #2c2c2c;
   border: 1px solid #3b3b3b;
   border-radius: 8px;
+  transition: border-color 140ms ease;
+}
+
+.composer:focus-within {
+  border-color: #52524f;
 }
 
 .composer textarea {
   width: 100%;
-  min-height: 0;
-  padding: 4px 0;
-  overflow: hidden;
+  min-height: 24px;
+  max-height: 180px;
+  padding: 2px 0;
+  overflow-y: auto;
   resize: none;
   color: #f0eee8;
   background: transparent;
   border: 0;
   line-height: 1.5;
+  scrollbar-width: none;
+}
+
+.composer textarea::-webkit-scrollbar {
+  display: none;
 }
 
 .composer textarea::placeholder {
@@ -29,16 +39,31 @@
   outline: 0;
 }
 
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .sendButton {
   display: grid;
   width: 30px;
   height: 30px;
+  margin-left: 6px;
   padding: 0;
   place-items: center;
   color: #191919;
   background: #f0eee8;
   border: 1px solid #f0eee8;
   border-radius: 6px;
+  transition: background-color 130ms ease, border-color 130ms ease;
 }
 
 .sendButton svg {

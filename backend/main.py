@@ -1,12 +1,22 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from backend.agent.chat import router as chat_router
+from backend.conversations import router as conversations_router
+from backend.db import init_db
 
-app = FastAPI(title="Personal Agentic Toolkit API")
-app.include_router(chat_router)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    init_db()
+    yield
+
+
+app = FastAPI(title="Personal Agentic Toolkit API", lifespan=lifespan)
+app.include_router(conversations_router)
 
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    """Return a lightweight readiness response for the desktop application."""
     return {"status": "ok"}

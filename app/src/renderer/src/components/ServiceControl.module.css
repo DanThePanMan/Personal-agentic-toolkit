@@ -68,3 +68,8 @@
 .switch:disabled {
   cursor: wait;
 }
+
+.external:disabled {
+  cursor: default;
+  opacity: 0.78;
+}

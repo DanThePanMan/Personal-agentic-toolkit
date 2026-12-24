@@ -1,0 +1,140 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid #262626;
+  background: #141414;
+}
+
+.header {
+  padding: 12px 10px 8px;
+}
+
+.newChatButton {
+  width: 100%;
+  padding: 7px 10px;
+  color: #f0eee8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  background: #1f1f1f;
+  border: 1px solid #2c2c2c;
+  border-radius: 6px;
+}
+
+.newChatButton:hover:not(:disabled) {
+  background: #282828;
+  border-color: #3a3a3a;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.empty {
+  margin: 16px 8px;
+  color: #7c7c78;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.item:hover,
+.activeItem {
+  background: #202020;
+}
+
+.activeItem {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.selectButton {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  color: #d3d1cb;
+  font-size: 0.8rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.activeItem .selectButton {
+  color: #f0eee8;
+}
+
+.title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.item:hover .actions,
+.item:focus-within .actions {
+  opacity: 1;
+}
+
+.actionButton {
+  padding: 3px 5px;
+  color: #8d8d89;
+  font-size: 0.76rem;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+
+.actionButton:hover:not(:disabled) {
+  color: #f0eee8;
+  background: #2d2d2d;
+}
+
+.confirmDeleteButton {
+  padding: 3px 6px;
+  color: #f7f6f2;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #8c3d35;
+  border: 0;
+  border-radius: 4px;
+}
+
+.confirmDeleteButton:hover:not(:disabled) {
+  background: #a5483e;
+}
+
+.renameInput {
+  width: 100%;
+  padding: 5px 6px;
+  color: #f0eee8;
+  font: inherit;
+  font-size: 0.8rem;
+  background: #242424;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+}

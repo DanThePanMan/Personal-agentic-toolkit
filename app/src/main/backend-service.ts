@@ -56,6 +56,10 @@ export async function startBackend(): Promise<void> {
       : ["run", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", "8000"],
     {
       cwd: workspacePath(),
+      env: {
+        ...process.env,
+        DATABASE_PATH: join(app.getPath("userData"), "toolkit.db"),
+      },
       shell: !usesLocalPython && process.platform === "win32",
       windowsHide: true,
       stdio: "ignore",

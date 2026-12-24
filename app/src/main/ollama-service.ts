@@ -1,4 +1,4 @@
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { execFile, execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -7,9 +7,19 @@ import type { ServiceStatus } from "../shared/types";
 
 const ollamaUrl = "http://127.0.0.1:11434";
 const execFileAsync = promisify(execFile);
+const stoppingProcesses = new WeakSet<ChildProcess>();
 let ollamaProcess: ChildProcess | undefined;
+let startInFlight: Promise<ServiceStatus> | undefined;
 let lastFailure: string | undefined;
-let isStopping = false;
+
+function isManagedProcess(): boolean {
+  return Boolean(
+    ollamaProcess &&
+    !ollamaProcess.killed &&
+    ollamaProcess.exitCode === null &&
+    ollamaProcess.pid,
+  );
+}
 
 async function isHealthy(): Promise<boolean> {
   try {
@@ -22,12 +32,15 @@ async function isHealthy(): Promise<boolean> {
   }
 }
 
-async function waitForHealth(): Promise<boolean> {
+async function waitForHealth(child: ChildProcess): Promise<boolean> {
   const deadline = Date.now() + 15_000;
 
   while (Date.now() < deadline) {
     if (await isHealthy()) {
       return true;
+    }
+    if (ollamaProcess !== child || !isManagedProcess()) {
+      return isHealthy();
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
@@ -48,24 +61,6 @@ async function waitForStop(): Promise<boolean> {
   return false;
 }
 
-async function getServerProcessIds(): Promise<number[]> {
-  if (process.platform !== "win32") {
-    return [];
-  }
-
-  const { stdout } = await execFileAsync("netstat", ["-ano", "-p", "tcp"], {
-    windowsHide: true,
-  });
-
-  return [...new Set(
-    stdout
-      .split("\n")
-      .filter((line) => line.includes("LISTENING") && /(?:127\.0\.0\.1|\[::1\]):11434\s/.test(line))
-      .map((line) => Number(line.trim().split(/\s+/).at(-1)))
-      .filter((processId) => Number.isInteger(processId) && processId > 0),
-  )];
-}
-
 function getExecutable(): { command: string; shell: boolean } {
   const candidates = [
     process.env.OLLAMA_EXECUTABLE,
@@ -79,13 +74,29 @@ function getExecutable(): { command: string; shell: boolean } {
     : { command: "ollama", shell: process.platform === "win32" };
 }
 
-export async function getOllamaStatus(): Promise<ServiceStatus> {
-  if (await isHealthy()) {
-    return { state: "available" };
+async function terminateProcess(child: ChildProcess): Promise<void> {
+  if (process.platform === "win32") {
+    if (!child.pid) {
+      return;
+    }
+    await execFileAsync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+      windowsHide: true,
+    });
+    return;
   }
 
-  if (ollamaProcess && !ollamaProcess.killed) {
-    return { state: "starting" };
+  if (!child.killed) {
+    child.kill();
+  }
+}
+
+export async function getOllamaStatus(): Promise<ServiceStatus> {
+  if (await isHealthy()) {
+    return { state: "available", managed: isManagedProcess() };
+  }
+
+  if (isManagedProcess()) {
+    return { state: "starting", managed: true };
   }
 
   if (lastFailure) {
@@ -95,73 +106,125 @@ export async function getOllamaStatus(): Promise<ServiceStatus> {
   return { state: "stopped" };
 }
 
-export async function startOllama(): Promise<ServiceStatus> {
+async function runStartOllama(): Promise<ServiceStatus> {
   if (await isHealthy()) {
-    return { state: "available" };
+    return { state: "available", managed: isManagedProcess() };
   }
 
-  if (ollamaProcess && !ollamaProcess.killed) {
+  if (isManagedProcess()) {
     return getOllamaStatus();
   }
 
   lastFailure = undefined;
-  isStopping = false;
   const executable = getExecutable();
-  ollamaProcess = spawn(executable.command, ["serve"], {
+  const child = spawn(executable.command, ["serve"], {
     shell: executable.shell,
     windowsHide: true,
     stdio: "ignore",
   });
+  ollamaProcess = child;
 
-  ollamaProcess.once("error", (error) => {
-    lastFailure = `Could not start Ollama: ${error.message}`;
-    ollamaProcess = undefined;
-  });
-
-  ollamaProcess.once("exit", (code) => {
-    if (!isStopping && code !== 0) {
-      lastFailure = "Ollama stopped unexpectedly.";
+  child.once("error", (error) => {
+    if (ollamaProcess === child) {
+      lastFailure = `Could not start Ollama: ${error.message}`;
+      ollamaProcess = undefined;
     }
-    ollamaProcess = undefined;
-    isStopping = false;
   });
 
-  if (await waitForHealth()) {
-    return { state: "available" };
+  child.once("exit", (code) => {
+    if (ollamaProcess === child) {
+      if (!stoppingProcesses.has(child) && code !== 0) {
+        lastFailure = "Ollama stopped unexpectedly.";
+      }
+      ollamaProcess = undefined;
+    }
+  });
+
+  if (await waitForHealth(child)) {
+    return { state: "available", managed: isManagedProcess() };
+  }
+
+  if (ollamaProcess === child) {
+    stoppingProcesses.add(child);
+    ollamaProcess = undefined;
+    try {
+      await terminateProcess(child);
+    } catch {
+    }
   }
 
   lastFailure ??= "Ollama did not become available. Install Ollama or set OLLAMA_EXECUTABLE.";
   return { state: "unavailable", detail: lastFailure };
 }
 
+export async function startOllama(): Promise<ServiceStatus> {
+  if (startInFlight) {
+    return startInFlight;
+  }
+
+  startInFlight = runStartOllama().finally(() => {
+    startInFlight = undefined;
+  });
+  return startInFlight;
+}
+
 export async function stopOllama(): Promise<ServiceStatus> {
-  isStopping = true;
+  if (!isManagedProcess() || !ollamaProcess) {
+    if (await isHealthy()) {
+      return {
+        state: "available",
+        managed: false,
+        detail: "Ollama was started outside this app.",
+      };
+    }
+
+    lastFailure = undefined;
+    return { state: "stopped" };
+  }
+
+  const child = ollamaProcess;
+  stoppingProcesses.add(child);
+  ollamaProcess = undefined;
   lastFailure = undefined;
+  let stopError: unknown;
 
   try {
-    const processIds = await getServerProcessIds();
-
-    if (process.platform === "win32") {
-      await Promise.all(
-        processIds.map((processId) => execFileAsync("taskkill", ["/PID", String(processId), "/T", "/F"], {
-          windowsHide: true,
-        })),
-      );
-    } else if (ollamaProcess && !ollamaProcess.killed) {
-      ollamaProcess.kill();
-    }
-
-    ollamaProcess = undefined;
-    if (await waitForStop()) {
-      return { state: "stopped" };
-    }
-
-    lastFailure = "Ollama did not stop.";
-    return { state: "unavailable", detail: lastFailure };
+    await terminateProcess(child);
   } catch (error) {
-    lastFailure = error instanceof Error ? `Could not stop Ollama: ${error.message}` : "Could not stop Ollama.";
-    return { state: "unavailable", detail: lastFailure };
-  } finally {
-    isStopping = false;
+    stopError = error;
   }
+
+  if (await waitForStop()) {
+    return { state: "stopped" };
+  }
+
+  if (stopError instanceof Error) {
+    lastFailure = `Could not stop Ollama: ${stopError.message}`;
+  } else {
+    lastFailure = "Ollama did not stop.";
+  }
+  return { state: "unavailable", detail: lastFailure };
+}
+
+export function stopManagedOllama(): void {
+  if (!isManagedProcess() || !ollamaProcess) {
+    return;
+  }
+
+  const child = ollamaProcess;
+  stoppingProcesses.add(child);
+  ollamaProcess = undefined;
+
+  if (process.platform === "win32" && child.pid) {
+    try {
+      execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+    } catch {
+    }
+    return;
+  }
+
+  child.kill();
 }

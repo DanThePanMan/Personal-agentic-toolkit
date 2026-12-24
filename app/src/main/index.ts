@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { startBackend, stopBackend } from "./backend-service";
 import "./ipc";
+import { stopManagedOllama } from "./ollama-service";
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -48,5 +49,6 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  stopManagedOllama();
   stopBackend();
 });
